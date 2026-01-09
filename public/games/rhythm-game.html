@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音乐节奏游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #f06292 0%, #ba68c8 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            background: rgba(0, 0, 0, 0.85);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 0 30px rgba(240, 98, 146, 0.3);
+            position: relative;
+        }
+        
+        .game-header {
+            margin-bottom: 20px;
+        }
+        
+        .game-title {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: #f06292;
+            text-shadow: 0 0 10px rgba(240, 98, 146, 0.5);
+        }
+        
+        .game-description {
+            font-size: 1rem;
+            margin-bottom: 20px;
+            color: #b0bec5;
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .score {
+            color: #4fc3f7;
+        }
+        
+        .combo {
+            color: #ffeb3b;
+        }
+        
+        .game-canvas {
+            background: #311b92;
+            border: 2px solid #f06292;
+            border-radius: 10px;
+            display: block;
+            margin: 0 auto 20px;
+            cursor: pointer;
+        }
+        
+        .game-controls {
+            margin-bottom: 20px;
+        }
+        
+        .control-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .control-btn {
+            background: linear-gradient(135deg, #f06292 0%, #ba68c8 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(240, 98, 146, 0.3);
+        }
+        
+        .control-btn:hover {
+            background: linear-gradient(135deg, #ba68c8 0%, #9c27b0 100%);
+            box-shadow: 0 6px 20px rgba(240, 98, 146, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .game-rules {
+            background: rgba(240, 98, 146, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: left;
+            border: 1px solid rgba(240, 98, 146, 0.3);
+        }
+        
+        .rules-title {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: #f06292;
+        }
+        
+        .rules-list {
+            list-style: disc;
+            margin-left: 20px;
+            line-height: 1.6;
+            color: #cfd8dc;
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #f06292;
+            box-shadow: 0 0 30px rgba(240, 98, 146, 0.5);
+            display: none;
+            z-index: 100;
+        }
+        
+        .game-over h2 {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: #ffeb3b;
+        }
+        
+        .final-score {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+        
+        .restart-btn {
+            background: linear-gradient(135deg, #66bb6a 0%, #43a047 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+        
+        .restart-btn:hover {
+            background: linear-gradient(135deg, #43a047 0%, #388e3c 100%);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+            transform: translateY(-2px);
+            }
+            .restart-btn:active {
+                transform: scale(0.95);
+            }
+
+            /* 响应式设计 */
+            @media (max-width: 768px) {
+                .game-container {
+                    padding: 10px;
+                }
+                
+                .game-title {
+                    font-size: 1.5rem;
+                }
+                
+                .game-info {
+                    flex-direction: column;
+                    gap: 10px;
+                    font-size: 1rem;
+                }
+                
+                .game-canvas {
+                    width: 100%;
+                    height: auto;
+                }
+                
+                .control-buttons {
+                    flex-wrap: wrap;
+                }
+                
+                .control-btn {
+                    padding: 8px 16px;
+                    font-size: 0.9rem;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="game-container">
+            <div class="game-header">
+                <h1 class="game-title">🎵 音乐节奏游戏</h1>
+                <p class="game-description">动感十足的音乐节奏游戏，跟随节拍享受游戏乐趣</p>
+                <div class="game-info">
+                    <div class="score">得分: <span id="score">0</span></div>
+                    <div class="combo">连击: <span id="combo">0</span></div>
+                </div>
+            </div>
+            
+            <canvas class="game-canvas" id="gameCanvas" width="800" height="600"></canvas>
+            
+            <div class="game-controls">
+                <h3>游戏控制</h3>
+                <p>使用键盘上的A、S、D、F键或触摸屏幕下方的按钮来击打音符</p>
+                <div class="control-buttons">
+                    <button class="control-btn" id="startBtn">开始游戏</button>
+                    <button class="control-btn" id="resetBtn">重置游戏</button>
+                </div>
+            </div>
+            
+            <div class="game-rules">
+                <h3 class="rules-title">游戏规则</h3>
+                <ul class="rules-list">
+                    <li>当音符落到对应按键区域时，按下相应按键</li>
+                    <li>准确击打音符获得分数，连续击中获得连击</li>
+                    <li>不同的击打时机有不同的评分：完美(100分)、优秀(75分)、良好(50分)、一般(25分)</li>
+                    <li>错过了音符会打断连击</li>
+                    <li>游戏时间为60秒</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="game-over" id="gameOver">
+            <h2>游戏结束</h2>
+            <div class="final-score">最终得分: <span id="finalScore">0</span></div>
+            <button class="restart-btn" id="restart">重新开始</button>
+        </div>
+        
+        <script>
+            // 游戏变量
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+            let score = 0;
+            let combo = 0;
+            let gameRunning = false;
+            let gameTime = 60;
+            let startTime = 0;
+            
+            // 按键配置
+            const keys = ['a', 's', 'd', 'f'];
+            const keyColors = ['#4fc3f7', '#66bb6a', '#ffeb3b', '#f06292'];
+            const keyPositions = [150, 250, 350, 450];
+            
+            // 音符数组
+            const notes = [];
+            let noteSpeed = 3;
+            
+            // 按键状态
+            const keyPressed = {
+                a: false,
+                s: false,
+                d: false,
+                f: false
+            };
+            
+            // 生成音符
+            function spawnNote() {
+                if (!gameRunning) return;
+                
+                const keyIndex = Math.floor(Math.random() * keys.length);
+                notes.push({
+                    x: keyPositions[keyIndex],
+                    y: -20,
+                    width: 80,
+                    height: 20,
+                    color: keyColors[keyIndex],
+                    key: keys[keyIndex],
+                    hit: false
+                });
+            }
+            
+            // 绘制按键区域
+            function drawKeys() {
+                for (let i = 0; i < keys.length; i++) {
+                    // 绘制按键背景
+                    ctx.fillStyle = keyColors[i];
+                    ctx.fillRect(keyPositions[i] - 40, canvas.height - 80, 80, 60);
+                    
+                    // 绘制按键边框
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(keyPositions[i] - 40, canvas.height - 80, 80, 60);
+                    
+                    // 绘制按键文字
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '30px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(keys[i].toUpperCase(), keyPositions[i], canvas.height - 50);
+                    
+                    // 绘制按键按下效果
+                    if (keyPressed[keys[i]]) {
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                        ctx.fillRect(keyPositions[i] - 40, canvas.height - 80, 80, 60);
+                    }
+                }
+            }
+            
+            // 绘制音符
+            function drawNotes() {
+                notes.forEach(note => {
+                    if (!note.hit) {
+                        ctx.fillStyle = note.color;
+                        ctx.fillRect(note.x - note.width / 2, note.y, note.width, note.height);
+                        
+                        // 绘制音符高光
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                        ctx.fillRect(note.x - note.width / 2, note.y, note.width, 5);
+                    }
+                });
+            }
+            
+            // 绘制游戏界面
+            function draw() {
+                // 清空画布
+                ctx.fillStyle = '#311b92';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // 绘制按键区域
+                drawKeys();
+                
+                // 绘制音符
+                drawNotes();
+                
+                // 绘制时间条
+                const timePercent = gameTime / 60;
+                ctx.fillStyle = '#212121';
+                ctx.fillRect(50, 20, 700, 20);
+                ctx.fillStyle = '#4caf50';
+                ctx.fillRect(50, 20, 700 * timePercent, 20);
+                
+                // 更新UI
+                document.getElementById('score').textContent = score;
+                document.getElementById('combo').textContent = combo;
+            }
+            
+            // 更新游戏状态
+            function update() {
+                if (!gameRunning) return;
+                
+                // 更新时间
+                const elapsedTime = Math.floor((Date.now() - startTime) / 1000);
+                gameTime = Math.max(0, 60 - elapsedTime);
+                
+                if (gameTime <= 0) {
+                    gameOver();
+                    return;
+                }
+                
+                // 更新音符
+                notes.forEach((note, index) => {
+                    if (!note.hit) {
+                        note.y += noteSpeed;
+                        
+                        // 检查音符是否错过
+                        if (note.y > canvas.height) {
+                            notes.splice(index, 1);
+                            combo = 0;
+                        }
+                    }
+                });
+            }
+            
+            // 处理按键按下
+            function handleKeyPress(key) {
+                if (!gameRunning) return;
+                
+                keyPressed[key] = true;
+                
+                // 检查是否击中音符
+                let hitNote = false;
+                notes.forEach((note, index) => {
+                    if (!note.hit && note.key === key) {
+                        const distance = note.y + note.height - (canvas.height - 80);
+                        if (distance >= 0 && distance <= 100) {
+                            hitNote = true;
+                            note.hit = true;
+                            notes.splice(index, 1);
+                            
+                            // 根据距离计算得分
+                            let noteScore = 0;
+                            if (distance <= 20) {
+                                noteScore = 100;
+                            } else if (distance <= 40) {
+                                noteScore = 75;
+                            } else if (distance <= 60) {
+                                noteScore = 50;
+                            } else {
+                                noteScore = 25;
+                            }
+                            
+                            // 更新分数和连击
+                            score += noteScore;
+                            combo++;
+                            score += Math.floor(combo / 10) * 10; // 连击奖励
+                            
+                            // 震动效果（可选）
+                            canvas.style.transform = 'scale(0.98)';
+                            setTimeout(() => {
+                                canvas.style.transform = 'scale(1)';
+                            }, 50);
+                        }
+                    }
+                });
+                
+                // 未击中音符
+                if (!hitNote) {
+                    combo = 0;
+                }
+            }
+            
+            // 游戏主循环
+            function gameLoop() {
+                update();
+                draw();
+                requestAnimationFrame(gameLoop);
+            }
+            
+            // 开始游戏
+            function startGame() {
+                score = 0;
+                combo = 0;
+                gameRunning = true;
+                gameTime = 60;
+                startTime = Date.now();
+                
+                // 清空音符
+                notes.length = 0;
+                
+                // 生成音符
+                setInterval(spawnNote, 800);
+                
+                // 隐藏游戏结束界面
+                document.getElementById('gameOver').style.display = 'none';
+            }
+            
+            // 游戏结束
+            function gameOver() {
+                gameRunning = false;
+                document.getElementById('finalScore').textContent = score;
+                document.getElementById('gameOver').style.display = 'block';
+            }
+            
+            // 键盘事件监听
+            document.addEventListener('keydown', (e) => {
+                const key = e.key.toLowerCase();
+                if (keys.includes(key)) {
+                    handleKeyPress(key);
+                }
+            });
+            
+            document.addEventListener('keyup', (e) => {
+                const key = e.key.toLowerCase();
+                if (keys.includes(key)) {
+                    keyPressed[key] = false;
+                }
+            });
+            
+            // 触摸事件支持
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                const touch = e.touches[0];
+                const rect = canvas.getBoundingClientRect();
+                const x = touch.clientX - rect.left;
+                const y = touch.clientY - rect.top;
+                
+                // 检查是否点击了按键区域
+                if (y >= canvas.height - 80 && y <= canvas.height) {
+                    for (let i = 0; i < keyPositions.length; i++) {
+                        if (x >= keyPositions[i] - 40 && x <= keyPositions[i] + 40) {
+                            handleKeyPress(keys[i]);
+                            setTimeout(() => {
+                                keyPressed[keys[i]] = false;
+                            }, 100);
+                            break;
+                        }
+                    }
+                }
+            });
+            
+            // 按钮事件
+            document.getElementById('startBtn').addEventListener('click', startGame);
+            document.getElementById('resetBtn').addEventListener('click', startGame);
+            document.getElementById('restart').addEventListener('click', startGame);
+            
+            // 初始化游戏
+            gameLoop();
+        </script>
+    </body>
+    </html>

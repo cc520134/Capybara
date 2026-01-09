@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>恐怖生存游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #0d0d0d 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            background: rgba(0, 0, 0, 0.9);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.3);
+            position: relative;
+        }
+        
+        .game-header {
+            margin-bottom: 20px;
+        }
+        
+        .game-title {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: #ff5252;
+            text-shadow: 0 0 10px rgba(255, 82, 82, 0.5);
+        }
+        
+        .game-description {
+            font-size: 1rem;
+            margin-bottom: 20px;
+            color: #b0bec5;
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .health {
+            color: #f44336;
+        }
+        
+        .sanity {
+            color: #9c27b0;
+        }
+        
+        .game-canvas {
+            background: #212121;
+            border: 2px solid #ff5252;
+            border-radius: 10px;
+            display: block;
+            margin: 0 auto 20px;
+            cursor: pointer;
+        }
+        
+        .game-controls {
+            margin-bottom: 20px;
+        }
+        
+        .control-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .control-btn {
+            background: linear-gradient(135deg, #ff5252 0%, #d32f2f 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 82, 82, 0.3);
+        }
+        
+        .control-btn:hover {
+            background: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%);
+            box-shadow: 0 6px 20px rgba(255, 82, 82, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .game-rules {
+            background: rgba(255, 82, 82, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: left;
+            border: 1px solid rgba(255, 82, 82, 0.3);
+        }
+        
+        .rules-title {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: #ff5252;
+        }
+        
+        .rules-list {
+            list-style: disc;
+            margin-left: 20px;
+            line-height: 1.6;
+            color: #cfd8dc;
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #ff5252;
+            box-shadow: 0 0 30px rgba(255, 82, 82, 0.5);
+            display: none;
+            z-index: 100;
+        }
+        
+        .game-over h2 {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: #ffeb3b;
+        }
+        
+        .final-score {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+        
+        .restart-btn {
+            background: linear-gradient(135deg, #66bb6a 0%, #43a047 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+        
+        .restart-btn:hover {
+            background: linear-gradient(135deg, #43a047 0%, #388e3c 100%);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .restart-btn:active {
+            transform: scale(0.95);
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .game-container {
+                padding: 10px;
+            }
+            
+            .game-title {
+                font-size: 1.5rem;
+            }
+            
+            .game-info {
+                flex-direction: column;
+                gap: 10px;
+                font-size: 1rem;
+            }
+            
+            .game-canvas {
+                width: 100%;
+                height: auto;
+            }
+            
+            .control-buttons {
+                flex-wrap: wrap;
+            }
+            
+            .control-btn {
+                padding: 8px 16px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <h1 class="game-title">👻 恐怖生存游戏</h1>
+            <p class="game-description">紧张刺激的恐怖生存游戏，体验心跳加速的冒险</p>
+            <div class="game-info">
+                <div class="health">生命值: <span id="health">100</span></div>
+                <div class="sanity">理智值: <span id="sanity">100</span></div>
+            </div>
+        </div>
+        
+        <canvas class="game-canvas" id="gameCanvas" width="800" height="600"></canvas>
+        
+        <div class="game-controls">
+            <h3>游戏控制</h3>
+            <p>使用方向键或触摸屏幕来控制角色移动，躲避恐怖怪物</p>
+            <div class="control-buttons">
+                <button class="control-btn" id="startBtn">开始游戏</button>
+                <button class="control-btn" id="resetBtn">重置游戏</button>
+            </div>
+        </div>
+        
+        <div class="game-rules">
+            <h3 class="rules-title">游戏规则</h3>
+            <ul class="rules-list">
+                <li>控制角色在黑暗的环境中探索</li>
+                <li>躲避恐怖怪物，不要被它们抓住</li>
+                <li>保持理智，不要长时间处于黑暗中</li>
+                <li>收集物品可以恢复生命值和理智值</li>
+                <li>生命值或理智值为0时游戏结束</li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="game-over" id="gameOver">
+        <h2>游戏结束</h2>
+        <div class="final-score">你被恐怖怪物抓住了！</div>
+        <button class="restart-btn" id="restart">重新开始</button>
+    </div>
+    
+    <script>
+        // 游戏变量
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let health = 100;
+        let sanity = 100;
+        let gameRunning = false;
+        
+        // 玩家属性
+        const player = {
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            width: 30,
+            height: 40,
+            speed: 3,
+            color: '#4fc3f7'
+        };
+        
+        // 怪物数组
+        const monsters = [];
+        
+        // 物品数组
+        const items = [];
+        
+        // 键盘控制
+        const keys = {};
+        
+        // 生成怪物
+        function spawnMonsters() {
+            monsters.length = 0;
+            
+            for (let i = 0; i < 3; i++) {
+                monsters.push({
+                    x: Math.random() * (canvas.width - 40) + 20,
+                    y: Math.random() * (canvas.height - 40) + 20,
+                    width: 40,
+                    height: 40,
+                    speed: 1.5,
+                    color: '#ff5252',
+                    target: Math.random() > 0.5 ? 'player' : 'sanity'
+                });
+            }
+        }
+        
+        // 生成物品
+        function spawnItems() {
+            items.length = 0;
+            
+            for (let i = 0; i < 5; i++) {
+                items.push({
+                    x: Math.random() * (canvas.width - 20) + 10,
+                    y: Math.random() * (canvas.height - 20) + 10,
+                    radius: 10,
+                    color: Math.random() > 0.5 ? '#4caf50' : '#9c27b0',
+                    type: Math.random() > 0.5 ? 'health' : 'sanity'
+                });
+            }
+        }
+        
+        // 绘制玩家
+        function drawPlayer() {
+            // 绘制玩家
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            
+            // 绘制玩家眼睛
+            ctx.fillStyle = '#212121';
+            ctx.fillRect(player.x + 5, player.y + 10, 5, 5);
+            ctx.fillRect(player.x + 20, player.y + 10, 5, 5);
+        }
+        
+        // 绘制怪物
+        function drawMonsters() {
+            monsters.forEach(monster => {
+                ctx.fillStyle = monster.color;
+                ctx.fillRect(monster.x, monster.y, monster.width, monster.height);
+                
+                // 绘制怪物眼睛
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(monster.x + 10, monster.y + 10, 5, 5);
+                ctx.fillRect(monster.x + 25, monster.y + 10, 5, 5);
+                
+                // 绘制怪物嘴巴
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(monster.x + 15, monster.y + 25, 10, 5);
+            });
+        }
+        
+        // 绘制物品
+        function drawItems() {
+            items.forEach(item => {
+                ctx.fillStyle = item.color;
+                ctx.beginPath();
+                ctx.arc(item.x, item.y, item.radius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 绘制物品高光
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.beginPath();
+                ctx.arc(item.x - 3, item.y - 3, 3, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+        
+        // 绘制游戏界面
+        function draw() {
+            // 清空画布
+            ctx.fillStyle = '#212121';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制游戏对象
+            drawPlayer();
+            drawMonsters();
+            drawItems();
+            
+            // 更新UI
+            document.getElementById('health').textContent = health;
+            document.getElementById('sanity').textContent = sanity;
+            
+            // 检查游戏结束
+            if ((health <= 0 || sanity <= 0) && gameRunning) {
+                gameOver();
+            }
+        }
+        
+        // 更新游戏状态
+        function update() {
+            if (!gameRunning) return;
+            
+            // 移动玩家
+            if (keys['ArrowLeft'] || keys['a'] || keys['A']) {
+                player.x -= player.speed;
+            }
+            if (keys['ArrowRight'] || keys['d'] || keys['D']) {
+                player.x += player.speed;
+            }
+            if (keys['ArrowUp'] || keys['w'] || keys['W']) {
+                player.y -= player.speed;
+            }
+            if (keys['ArrowDown'] || keys['s'] || keys['S']) {
+                player.y += player.speed;
+            }
+            
+            // 边界检查
+            player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
+            player.y = Math.max(0, Math.min(canvas.height - player.height, player.y));
+            
+            // 理智值随时间减少
+            sanity -= 0.05;
+            sanity = Math.max(0, sanity);
+            
+            // 移动怪物
+            monsters.forEach(monster => {
+                // 怪物追踪玩家
+                const dx = player.x - monster.x;
+                const dy = player.y - monster.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                monster.x += (dx / distance) * monster.speed;
+                monster.y += (dy / distance) * monster.speed;
+                
+                // 怪物攻击玩家
+                if (player.x < monster.x + monster.width &&
+                    player.x + player.width > monster.x &&
+                    player.y < monster.y + monster.height &&
+                    player.y + player.height > monster.y) {
+                    if (monster.target === 'player') {
+                        health -= 0.5;
+                    } else {
+                        sanity -= 1;
+                    }
+                }
+            });
+            
+            // 收集物品
+            items.forEach((item, index) => {
+                const dx = player.x + player.width / 2 - item.x;
+                const dy = player.y + player.height / 2 - item.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < item.radius + player.width / 2) {
+                    // 收集物品
+                    items.splice(index, 1);
+                    
+                    // 恢复属性
+                    if (item.type === 'health') {
+                        health += 20;
+                        health = Math.min(100, health);
+                    } else {
+                        sanity += 25;
+                        sanity = Math.min(100, sanity);
+                    }
+                    
+                    // 生成新物品
+                    setTimeout(() => {
+                        items.push({
+                            x: Math.random() * (canvas.width - 20) + 10,
+                            y: Math.random() * (canvas.height - 20) + 10,
+                            radius: 10,
+                            color: Math.random() > 0.5 ? '#4caf50' : '#9c27b0',
+                            type: Math.random() > 0.5 ? 'health' : 'sanity'
+                        });
+                    }, 5000);
+                }
+            });
+        }
+        
+        // 游戏主循环
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // 游戏结束
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+        
+        // 开始游戏
+        function startGame() {
+            health = 100;
+            sanity = 100;
+            gameRunning = true;
+            
+            // 重置玩家位置
+            player.x = canvas.width / 2;
+            player.y = canvas.height / 2;
+            
+            // 生成怪物和物品
+            spawnMonsters();
+            spawnItems();
+            
+            // 隐藏游戏结束界面
+            document.getElementById('gameOver').style.display = 'none';
+        }
+        
+        // 键盘事件监听
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+        
+        // 触摸事件支持
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+            
+            // 根据触摸位置移动玩家
+            if (x < player.x + player.width / 2 - 50) {
+                keys['ArrowLeft'] = true;
+            } else if (x > player.x + player.width / 2 + 50) {
+                keys['ArrowRight'] = true;
+            }
+            if (y < player.y + player.height / 2 - 50) {
+                keys['ArrowUp'] = true;
+            } else if (y > player.y + player.height / 2 + 50) {
+                keys['ArrowDown'] = true;
+            }
+        });
+        
+        canvas.addEventListener('touchend', () => {
+            // 停止所有移动
+            keys['ArrowLeft'] = false;
+            keys['ArrowRight'] = false;
+            keys['ArrowUp'] = false;
+            keys['ArrowDown'] = false;
+        });
+        
+        // 按钮事件
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('resetBtn').addEventListener('click', startGame);
+        document.getElementById('restart').addEventListener('click', startGame);
+        
+        // 初始化游戏
+        spawnMonsters();
+        spawnItems();
+        gameLoop();
+    </script>
+</body>
+</html>

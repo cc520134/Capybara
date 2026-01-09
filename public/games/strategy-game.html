@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>回合制策略游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            background: rgba(0, 0, 0, 0.85);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 0 30px rgba(52, 152, 219, 0.3);
+            position: relative;
+        }
+        
+        .game-header {
+            margin-bottom: 20px;
+        }
+        
+        .game-title {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: #3498db;
+            text-shadow: 0 0 10px rgba(52, 152, 219, 0.5);
+        }
+        
+        .game-description {
+            font-size: 1rem;
+            margin-bottom: 20px;
+            color: #b0bec5;
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .player-turn {
+            color: #4fc3f7;
+        }
+        
+        .score {
+            color: #66bb6a;
+        }
+        
+        .game-canvas {
+            background: #34495e;
+            border: 2px solid #3498db;
+            border-radius: 10px;
+            display: block;
+            margin: 0 auto 20px;
+            cursor: pointer;
+        }
+        
+        .game-controls {
+            margin-bottom: 20px;
+        }
+        
+        .control-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .control-btn {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
+        }
+        
+        .control-btn:hover {
+            background: linear-gradient(135deg, #2980b9 0%, #1f618d 100%);
+            box-shadow: 0 6px 20px rgba(52, 152, 219, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .game-rules {
+            background: rgba(52, 152, 219, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: left;
+            border: 1px solid rgba(52, 152, 219, 0.3);
+        }
+        
+        .rules-title {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: #3498db;
+        }
+        
+        .rules-list {
+            list-style: disc;
+            margin-left: 20px;
+            line-height: 1.6;
+            color: #cfd8dc;
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #3498db;
+            box-shadow: 0 0 30px rgba(52, 152, 219, 0.5);
+            display: none;
+            z-index: 100;
+        }
+        
+        .game-over h2 {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: #ff7043;
+        }
+        
+        .winner {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #66bb6a;
+        }
+        
+        .final-score {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+        
+        .restart-btn {
+            background: linear-gradient(135deg, #66bb6a 0%, #43a047 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+        
+        .restart-btn:hover {
+            background: linear-gradient(135deg, #43a047 0%, #388e3c 100%);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .restart-btn:active {
+            transform: scale(0.95);
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .game-container {
+                padding: 10px;
+            }
+            
+            .game-title {
+                font-size: 1.5rem;
+            }
+            
+            .game-info {
+                flex-direction: column;
+                gap: 10px;
+                font-size: 1rem;
+            }
+            
+            .game-canvas {
+                width: 100%;
+                height: auto;
+            }
+            
+            .control-buttons {
+                flex-wrap: wrap;
+            }
+            
+            .control-btn {
+                padding: 8px 16px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <h1 class="game-title">♟️ 回合制策略游戏</h1>
+            <p class="game-description">深度策略型回合制游戏，考验玩家的战术思维和决策能力</p>
+            <div class="game-info">
+                <div class="player-turn">当前回合: <span id="turn">玩家</span></div>
+                <div class="score">玩家分数: <span id="playerScore">0</span></div>
+                <div class="score">电脑分数: <span id="computerScore">0</span></div>
+            </div>
+        </div>
+        
+        <canvas class="game-canvas" id="gameCanvas" width="800" height="600"></canvas>
+        
+        <div class="game-controls">
+            <h3>游戏控制</h3>
+            <p>点击棋盘上的空格来下棋，先连成3个的一方获胜</p>
+            <div class="control-buttons">
+                <button class="control-btn" id="startBtn">开始游戏</button>
+                <button class="control-btn" id="resetBtn">重置游戏</button>
+            </div>
+        </div>
+        
+        <div class="game-rules">
+            <h3 class="rules-title">游戏规则</h3>
+            <ul class="rules-list">
+                <li>玩家和电脑轮流下棋</li>
+                <li>玩家使用蓝色棋子，电脑使用红色棋子</li>
+                <li>先在横、竖或斜方向连成3个棋子的一方获胜</li>
+                <li>棋盘填满后仍未分出胜负则为平局</li>
+                <li>获胜方获得10分</li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="game-over" id="gameOver">
+        <h2>游戏结束</h2>
+        <div class="winner" id="winner">玩家获胜！</div>
+        <div class="final-score">最终分数：玩家 <span id="finalPlayerScore">0</span> - <span id="finalComputerScore">0</span> 电脑</div>
+        <button class="restart-btn" id="restart">重新开始</button>
+    </div>
+    
+    <script>
+        // 游戏变量
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let gameRunning = false;
+        let currentPlayer = 'player'; // 'player' or 'computer'
+        let playerScore = 0;
+        let computerScore = 0;
+        
+        // 游戏配置
+        const config = {
+            gridSize: 3,
+            cellSize: 150,
+            offsetX: 125,
+            offsetY: 75
+        };
+        
+        // 棋盘状态
+        const board = [
+            ['', '', ''],
+            ['', '', ''],
+            ['', '', '']
+        ];
+        
+        // 绘制棋盘
+        function drawBoard() {
+            ctx.strokeStyle = '#3498db';
+            ctx.lineWidth = 5;
+            
+            // 绘制垂直线
+            for (let i = 1; i < config.gridSize; i++) {
+                ctx.beginPath();
+                ctx.moveTo(config.offsetX + i * config.cellSize, config.offsetY);
+                ctx.lineTo(config.offsetX + i * config.cellSize, config.offsetY + config.gridSize * config.cellSize);
+                ctx.stroke();
+            }
+            
+            // 绘制水平线
+            for (let i = 1; i < config.gridSize; i++) {
+                ctx.beginPath();
+                ctx.moveTo(config.offsetX, config.offsetY + i * config.cellSize);
+                ctx.lineTo(config.offsetX + config.gridSize * config.cellSize, config.offsetY + i * config.cellSize);
+                ctx.stroke();
+            }
+        }
+        
+        // 绘制棋子
+        function drawPieces() {
+            for (let row = 0; row < config.gridSize; row++) {
+                for (let col = 0; col < config.gridSize; col++) {
+                    if (board[row][col] !== '') {
+                        const x = config.offsetX + col * config.cellSize + config.cellSize / 2;
+                        const y = config.offsetY + row * config.cellSize + config.cellSize / 2;
+                        
+                        ctx.fillStyle = board[row][col] === 'player' ? '#3498db' : '#e74c3c';
+                        ctx.beginPath();
+                        ctx.arc(x, y, 50, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        // 绘制棋子高光
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                        ctx.beginPath();
+                        ctx.arc(x - 20, y - 20, 20, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+        }
+        
+        // 绘制游戏界面
+        function draw() {
+            // 清空画布
+            ctx.fillStyle = '#34495e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制棋盘和棋子
+            drawBoard();
+            drawPieces();
+            
+            // 更新UI
+            document.getElementById('turn').textContent = currentPlayer === 'player' ? '玩家' : '电脑';
+            document.getElementById('playerScore').textContent = playerScore;
+            document.getElementById('computerScore').textContent = computerScore;
+        }
+        
+        // 检查胜负
+        function checkWinner() {
+            // 检查行
+            for (let row = 0; row < config.gridSize; row++) {
+                if (board[row][0] !== '' && board[row][0] === board[row][1] && board[row][1] === board[row][2]) {
+                    return board[row][0];
+                }
+            }
+            
+            // 检查列
+            for (let col = 0; col < config.gridSize; col++) {
+                if (board[0][col] !== '' && board[0][col] === board[1][col] && board[1][col] === board[2][col]) {
+                    return board[0][col];
+                }
+            }
+            
+            // 检查对角线
+            if (board[0][0] !== '' && board[0][0] === board[1][1] && board[1][1] === board[2][2]) {
+                return board[0][0];
+            }
+            if (board[0][2] !== '' && board[0][2] === board[1][1] && board[1][1] === board[2][0]) {
+                return board[0][2];
+            }
+            
+            // 检查平局
+            let isFull = true;
+            for (let row = 0; row < config.gridSize; row++) {
+                for (let col = 0; col < config.gridSize; col++) {
+                    if (board[row][col] === '') {
+                        isFull = false;
+                        break;
+                    }
+                }
+                if (!isFull) break;
+            }
+            
+            if (isFull) {
+                return 'draw';
+            }
+            
+            return null;
+        }
+        
+        // 玩家落子
+        function playerMove(row, col) {
+            if (!gameRunning || currentPlayer !== 'player' || board[row][col] !== '') {
+                return;
+            }
+            
+            board[row][col] = 'player';
+            currentPlayer = 'computer';
+            
+            const winner = checkWinner();
+            if (winner) {
+                handleGameOver(winner);
+            } else {
+                // 电脑回合
+                setTimeout(computerMove, 500);
+            }
+        }
+        
+        // 电脑落子
+        function computerMove() {
+            if (!gameRunning || currentPlayer !== 'computer') {
+                return;
+            }
+            
+            // 简单AI：随机选择空格
+            const emptyCells = [];
+            for (let row = 0; row < config.gridSize; row++) {
+                for (let col = 0; col < config.gridSize; col++) {
+                    if (board[row][col] === '') {
+                        emptyCells.push({ row, col });
+                    }
+                }
+            }
+            
+            if (emptyCells.length > 0) {
+                const randomCell = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+                board[randomCell.row][randomCell.col] = 'computer';
+                currentPlayer = 'player';
+                
+                const winner = checkWinner();
+                if (winner) {
+                    handleGameOver(winner);
+                }
+            }
+        }
+        
+        // 游戏结束处理
+        function handleGameOver(winner) {
+            gameRunning = false;
+            
+            let winnerText = '';
+            if (winner === 'player') {
+                playerScore += 10;
+                winnerText = '玩家获胜！';
+            } else if (winner === 'computer') {
+                computerScore += 10;
+                winnerText = '电脑获胜！';
+            } else {
+                winnerText = '平局！';
+            }
+            
+            document.getElementById('winner').textContent = winnerText;
+            document.getElementById('finalPlayerScore').textContent = playerScore;
+            document.getElementById('finalComputerScore').textContent = computerScore;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+        
+        // 重置棋盘
+        function resetBoard() {
+            for (let row = 0; row < config.gridSize; row++) {
+                for (let col = 0; col < config.gridSize; col++) {
+                    board[row][col] = '';
+                }
+            }
+            currentPlayer = 'player';
+        }
+        
+        // 开始游戏
+        function startGame() {
+            gameRunning = true;
+            resetBoard();
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('startBtn').textContent = '重新开始';
+        }
+        
+        // 处理点击事件
+        function handleClick(x, y) {
+            // 计算点击的格子
+            const col = Math.floor((x - config.offsetX) / config.cellSize);
+            const row = Math.floor((y - config.offsetY) / config.cellSize);
+            
+            // 检查点击是否在棋盘内
+            if (row >= 0 && row < config.gridSize && col >= 0 && col < config.gridSize) {
+                playerMove(row, col);
+            }
+        }
+        
+        // 游戏主循环
+        function gameLoop() {
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // 事件监听
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            handleClick(x, y);
+        });
+        
+        // 触摸事件支持
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+            handleClick(x, y);
+        });
+        
+        // 按钮事件
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('resetBtn').addEventListener('click', startGame);
+        document.getElementById('restart').addEventListener('click', startGame);
+        
+        // 初始化游戏
+        gameLoop();
+    </script>
+</body>
+</html>

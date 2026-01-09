@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>城市模拟经营游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #8e9eab 0%, #eef2f3 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #2c3e50;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+        
+        .game-header {
+            margin-bottom: 20px;
+        }
+        
+        .game-title {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: #2e7d32;
+            text-shadow: 0 0 10px rgba(46, 125, 50, 0.3);
+        }
+        
+        .game-description {
+            font-size: 1rem;
+            margin-bottom: 20px;
+            color: #757575;
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .money {
+            color: #f57c00;
+        }
+        
+        .population {
+            color: #1976d2;
+        }
+        
+        .happiness {
+            color: #689f38;
+        }
+        
+        .game-canvas {
+            background: #a5d6a7;
+            border: 2px solid #4caf50;
+            border-radius: 10px;
+            display: block;
+            margin: 0 auto 20px;
+            cursor: pointer;
+        }
+        
+        .game-controls {
+            margin-bottom: 20px;
+        }
+        
+        .building-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .building-btn {
+            background: linear-gradient(135deg, #4caf50 0%, #2e7d32 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+        
+        .building-btn:hover {
+            background: linear-gradient(135deg, #2e7d32 0%, #1b5e20 100%);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .building-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .building-btn.disabled {
+            background: #bdbdbd;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+        
+        .building-btn.disabled:hover {
+            background: #bdbdbd;
+            transform: none;
+        }
+        
+        .game-rules {
+            background: rgba(76, 175, 80, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: left;
+            border: 1px solid rgba(76, 175, 80, 0.3);
+        }
+        
+        .rules-title {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: #2e7d32;
+        }
+        
+        .rules-list {
+            list-style: disc;
+            margin-left: 20px;
+            line-height: 1.6;
+            color: #424242;
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #4caf50;
+            box-shadow: 0 0 30px rgba(76, 175, 80, 0.5);
+            display: none;
+            z-index: 100;
+        }
+        
+        .game-over h2 {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: #f57c00;
+        }
+        
+        .final-stats {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        
+        .restart-btn {
+            background: linear-gradient(135deg, #66bb6a 0%, #43a047 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+        
+        .restart-btn:hover {
+            background: linear-gradient(135deg, #43a047 0%, #388e3c 100%);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .restart-btn:active {
+            transform: scale(0.95);
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .game-container {
+                padding: 10px;
+            }
+            
+            .game-title {
+                font-size: 1.5rem;
+            }
+            
+            .game-info {
+                flex-direction: column;
+                gap: 10px;
+                font-size: 1rem;
+            }
+            
+            .game-canvas {
+                width: 100%;
+                height: auto;
+            }
+            
+            .building-buttons {
+                flex-wrap: wrap;
+            }
+            
+            .building-btn {
+                padding: 8px 16px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <h1 class="game-title">🏙️ 城市模拟经营游戏</h1>
+            <p class="game-description">自由度极高的城市模拟经营游戏，打造属于你的理想城市</p>
+            <div class="game-info">
+                <div class="money">资金: $<span id="money">1000</span></div>
+                <div class="population">人口: <span id="population">0</span></div>
+                <div class="happiness">幸福度: <span id="happiness">100</span>%</div>
+            </div>
+        </div>
+        
+        <canvas class="game-canvas" id="gameCanvas" width="800" height="600"></canvas>
+        
+        <div class="game-controls">
+            <h3>建筑选择</h3>
+            <div class="building-buttons">
+                <button class="building-btn" id="residentialBtn" data-building="residential">住宅 ($100)</button>
+                <button class="building-btn" id="commercialBtn" data-building="commercial">商业 ($150)</button>
+                <button class="building-btn" id="industrialBtn" data-building="industrial">工业 ($200)</button>
+                <button class="building-btn" id="parkBtn" data-building="park">公园 ($50)</button>
+                <button class="building-btn" id="roadBtn" data-building="road">道路 ($25)</button>
+            </div>
+        </div>
+        
+        <div class="game-rules">
+            <h3 class="rules-title">游戏规则</h3>
+            <ul class="rules-list">
+                <li>点击建筑按钮选择要建造的建筑类型</li>
+                <li>点击地图上的空白区域进行建造</li>
+                <li>住宅增加人口，商业和工业增加收入</li>
+                <li>公园提高幸福度，道路连接城市</li>
+                <li>平衡各建筑类型，保持城市的可持续发展</li>
+                <li>资金为0时游戏结束</li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="game-over" id="gameOver">
+        <h2>游戏结束</h2>
+        <div class="final-stats">
+            <div>最终城市规模: <span id="finalPopulation">0</span>人口</div>
+            <div>最终资金: $<span id="finalMoney">0</span></div>
+            <div>最终幸福度: <span id="finalHappiness">0</span>%</div>
+        </div>
+        <button class="restart-btn" id="restart">重新开始</button>
+    </div>
+    
+    <script>
+        // 游戏变量
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let money = 1000;
+        let population = 0;
+        let happiness = 100;
+        let gameRunning = true;
+        let selectedBuilding = 'residential';
+        
+        // 游戏配置
+        const config = {
+            gridSize: 40,
+            cellSize: 40
+        };
+        
+        // 建筑类型配置
+        const buildings = {
+            residential: {
+                name: '住宅',
+                color: '#ffcc80',
+                cost: 100,
+                population: 10,
+                income: 0,
+                happiness: 0,
+                symbol: '🏠'
+            },
+            commercial: {
+                name: '商业',
+                color: '#64b5f6',
+                cost: 150,
+                population: 0,
+                income: 20,
+                happiness: 5,
+                symbol: '🏪'
+            },
+            industrial: {
+                name: '工业',
+                color: '#a1887f',
+                cost: 200,
+                population: 0,
+                income: 30,
+                happiness: -10,
+                symbol: '🏭'
+            },
+            park: {
+                name: '公园',
+                color: '#81c784',
+                cost: 50,
+                population: 0,
+                income: 0,
+                happiness: 15,
+                symbol: '🌳'
+            },
+            road: {
+                name: '道路',
+                color: '#bdbdbd',
+                cost: 25,
+                population: 0,
+                income: 0,
+                happiness: 0,
+                symbol: '🛣️'
+            }
+        };
+        
+        // 游戏地图
+        const map = [];
+        for (let i = 0; i < canvas.height / config.cellSize; i++) {
+            map[i] = [];
+            for (let j = 0; j < canvas.width / config.cellSize; j++) {
+                map[i][j] = null;
+            }
+        }
+        
+        // 绘制地图
+        function drawMap() {
+            // 绘制网格
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.lineWidth = 1;
+            
+            for (let x = 0; x < canvas.width; x += config.cellSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            
+            for (let y = 0; y < canvas.height; y += config.cellSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            
+            // 绘制建筑
+            for (let i = 0; i < map.length; i++) {
+                for (let j = 0; j < map[i].length; j++) {
+                    const building = map[i][j];
+                    if (building) {
+                        const x = j * config.cellSize;
+                        const y = i * config.cellSize;
+                        
+                        // 绘制建筑背景
+                        ctx.fillStyle = buildings[building].color;
+                        ctx.fillRect(x, y, config.cellSize, config.cellSize);
+                        
+                        // 绘制建筑符号
+                        ctx.fillStyle = '#212121';
+                        ctx.font = '20px Arial';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(buildings[building].symbol, x + config.cellSize / 2, y + config.cellSize / 2);
+                    }
+                }
+            }
+        }
+        
+        // 绘制游戏界面
+        function draw() {
+            // 清空画布
+            ctx.fillStyle = '#a5d6a7';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制地图
+            drawMap();
+            
+            // 更新UI
+            document.getElementById('money').textContent = money;
+            document.getElementById('population').textContent = population;
+            document.getElementById('happiness').textContent = happiness;
+            
+            // 检查游戏结束
+            if (money < 0 && gameRunning) {
+                gameOver();
+            }
+        }
+        
+        // 建造建筑
+        function buildBuilding(row, col) {
+            if (!gameRunning || map[row][col] !== null) {
+                return;
+            }
+            
+            const buildingCost = buildings[selectedBuilding].cost;
+            if (money < buildingCost) {
+                return;
+            }
+            
+            // 扣除资金
+            money -= buildingCost;
+            
+            // 放置建筑
+            map[row][col] = selectedBuilding;
+            
+            // 更新城市统计
+            population += buildings[selectedBuilding].population;
+            happiness += buildings[selectedBuilding].happiness;
+            
+            // 限制幸福度范围
+            happiness = Math.max(0, Math.min(100, happiness));
+        }
+        
+        // 游戏收入
+        function collectIncome() {
+            if (!gameRunning) return;
+            
+            let totalIncome = 0;
+            for (let i = 0; i < map.length; i++) {
+                for (let j = 0; j < map[i].length; j++) {
+                    const building = map[i][j];
+                    if (building) {
+                        totalIncome += buildings[building].income;
+                    }
+                }
+            }
+            
+            money += totalIncome;
+        }
+        
+        // 游戏结束
+        function gameOver() {
+            gameRunning = false;
+            
+            document.getElementById('finalPopulation').textContent = population;
+            document.getElementById('finalMoney').textContent = money;
+            document.getElementById('finalHappiness').textContent = happiness;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+        
+        // 游戏主循环
+        function gameLoop() {
+            // 每5秒收集一次收入
+            if (Math.floor(Date.now() / 5000) % 2 === 0) {
+                collectIncome();
+            }
+            
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // 处理点击事件
+        function handleClick(x, y) {
+            // 计算点击的格子
+            const col = Math.floor(x / config.cellSize);
+            const row = Math.floor(y / config.cellSize);
+            
+            // 检查点击是否在地图内
+            if (row >= 0 && row < map.length && col >= 0 && col < map[row].length) {
+                buildBuilding(row, col);
+            }
+        }
+        
+        // 建筑选择处理
+        function selectBuilding(buildingType) {
+            selectedBuilding = buildingType;
+            
+            // 更新按钮样式
+            document.querySelectorAll('.building-btn').forEach(btn => {
+                btn.style.background = 'linear-gradient(135deg, #4caf50 0%, #2e7d32 100%)';
+            });
+            document.getElementById(buildingType + 'Btn').style.background = 'linear-gradient(135deg, #1976d2 0%, #1565c0 100%)';
+        }
+        
+        // 重新开始游戏
+        function restartGame() {
+            // 重置游戏变量
+            money = 1000;
+            population = 0;
+            happiness = 100;
+            gameRunning = true;
+            selectedBuilding = 'residential';
+            
+            // 清空地图
+            for (let i = 0; i < map.length; i++) {
+                for (let j = 0; j < map[i].length; j++) {
+                    map[i][j] = null;
+                }
+            }
+            
+            // 重置按钮样式
+            document.querySelectorAll('.building-btn').forEach(btn => {
+                btn.style.background = 'linear-gradient(135deg, #4caf50 0%, #2e7d32 100%)';
+            });
+            document.getElementById('residentialBtn').style.background = 'linear-gradient(135deg, #1976d2 0%, #1565c0 100%)';
+            
+            // 隐藏游戏结束界面
+            document.getElementById('gameOver').style.display = 'none';
+        }
+        
+        // 事件监听
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            handleClick(x, y);
+        });
+        
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+            handleClick(x, y);
+        });
+        
+        // 建筑按钮事件
+        document.querySelectorAll('.building-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const buildingType = btn.dataset.building;
+                selectBuilding(buildingType);
+            });
+        });
+        
+        // 重新开始按钮事件
+        document.getElementById('restart').addEventListener('click', restartGame);
+        
+        // 初始化游戏
+        selectBuilding('residential');
+        gameLoop();
+    </script>
+</body>
+</html>

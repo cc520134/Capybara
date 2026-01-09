@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D竞速游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            background: rgba(0, 0, 0, 0.85);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 0 30px rgba(255, 107, 107, 0.3);
+            position: relative;
+        }
+        
+        .game-header {
+            margin-bottom: 20px;
+        }
+        
+        .game-title {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: #ff6b6b;
+            text-shadow: 0 0 10px rgba(255, 107, 107, 0.5);
+        }
+        
+        .game-description {
+            font-size: 1rem;
+            margin-bottom: 20px;
+            color: #b0bec5;
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .speed {
+            color: #4fc3f7;
+        }
+        
+        .lap {
+            color: #66bb6a;
+        }
+        
+        .time {
+            color: #ffeb3b;
+        }
+        
+        .game-canvas {
+            background: #03a9f4;
+            border: 2px solid #ff6b6b;
+            border-radius: 10px;
+            display: block;
+            margin: 0 auto 20px;
+            cursor: pointer;
+        }
+        
+        .game-controls {
+            margin-bottom: 20px;
+        }
+        
+        .control-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .control-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+        }
+        
+        .control-btn:hover {
+            background: linear-gradient(135deg, #ee5a24 0%, #d63031 100%);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .game-rules {
+            background: rgba(255, 107, 107, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: left;
+            border: 1px solid rgba(255, 107, 107, 0.3);
+        }
+        
+        .rules-title {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: #ff6b6b;
+        }
+        
+        .rules-list {
+            list-style: disc;
+            margin-left: 20px;
+            line-height: 1.6;
+            color: #cfd8dc;
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #ff6b6b;
+            box-shadow: 0 0 30px rgba(255, 107, 107, 0.5);
+            display: none;
+            z-index: 100;
+        }
+        
+        .game-over h2 {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: #ffeb3b;
+        }
+        
+        .final-time {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+        
+        .restart-btn {
+            background: linear-gradient(135deg, #66bb6a 0%, #43a047 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+        
+        .restart-btn:hover {
+            background: linear-gradient(135deg, #43a047 0%, #388e3c 100%);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .restart-btn:active {
+            transform: scale(0.95);
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .game-container {
+                padding: 10px;
+            }
+            
+            .game-title {
+                font-size: 1.5rem;
+            }
+            
+            .game-info {
+                flex-direction: column;
+                gap: 10px;
+                font-size: 1rem;
+            }
+            
+            .game-canvas {
+                width: 100%;
+                height: auto;
+            }
+            
+            .control-buttons {
+                flex-wrap: wrap;
+            }
+            
+            .control-btn {
+                padding: 8px 16px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <h1 class="game-title">🏎️ 3D竞速游戏</h1>
+            <p class="game-description">刺激的3D竞速游戏，包含多种赛道和高性能赛车</p>
+            <div class="game-info">
+                <div class="speed">速度: <span id="speed">0</span> km/h</div>
+                <div class="lap">圈数: <span id="lap">0</span>/3</div>
+                <div class="time">时间: <span id="time">00:00.000</span></div>
+            </div>
+        </div>
+        
+        <canvas class="game-canvas" id="gameCanvas" width="800" height="600"></canvas>
+        
+        <div class="game-controls">
+            <h3>游戏控制</h3>
+            <p>使用方向键或触摸屏幕左右两侧来控制赛车方向</p>
+            <div class="control-buttons">
+                <button class="control-btn" id="startBtn">开始游戏</button>
+                <button class="control-btn" id="resetBtn">重置游戏</button>
+            </div>
+        </div>
+        
+        <div class="game-rules">
+            <h3 class="rules-title">游戏规则</h3>
+            <ul class="rules-list">
+                <li>控制赛车在赛道上行驶，避开障碍物</li>
+                <li>尽可能以最快的速度完成3圈比赛</li>
+                <li>碰到障碍物会减速</li>
+                <li>驶离赛道会受到惩罚</li>
+                <li>完成3圈后显示最终时间</li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="game-over" id="gameOver">
+        <h2>比赛完成！</h2>
+        <div class="final-time">最终时间: <span id="finalTime">00:00.000</span></div>
+        <button class="restart-btn" id="restart">重新开始</button>
+    </div>
+    
+    <script>
+        // 游戏变量
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let gameRunning = false;
+        let gameTime = 0;
+        let speed = 0;
+        let lap = 0;
+        let startTime = 0;
+        
+        // 赛车属性
+        const car = {
+            x: canvas.width / 2,
+            y: canvas.height - 100,
+            width: 40,
+            height: 60,
+            speed: 0,
+            maxSpeed: 10,
+            acceleration: 0.2,
+            deceleration: 0.1,
+            turnSpeed: 5,
+            angle: 0,
+            color: '#ff6b6b'
+        };
+        
+        // 赛道属性
+        const track = {
+            width: 200,
+            borderWidth: 10,
+            borderColor: '#ffffff',
+            innerColor: '#4caf50'
+        };
+        
+        // 障碍物数组
+        const obstacles = [];
+        
+        // 生成障碍物
+        function spawnObstacles() {
+            obstacles.length = 0;
+            
+            for (let i = 0; i < 5; i++) {
+                obstacles.push({
+                    x: Math.random() * (canvas.width - 40) + 20,
+                    y: -i * 150 - Math.random() * 100,
+                    width: 40,
+                    height: 40,
+                    color: '#ffeb3b',
+                    speed: 2
+                });
+            }
+        }
+        
+        // 绘制赛车
+        function drawCar() {
+            ctx.save();
+            ctx.translate(car.x, car.y);
+            ctx.rotate(car.angle * Math.PI / 180);
+            
+            // 绘制赛车车身
+            ctx.fillStyle = car.color;
+            ctx.fillRect(-car.width / 2, -car.height / 2, car.width, car.height);
+            
+            // 绘制赛车车窗
+            ctx.fillStyle = '#2196f3';
+            ctx.fillRect(-car.width / 3, -car.height / 2, car.width / 1.5, car.height / 2);
+            
+            // 绘制赛车车轮
+            ctx.fillStyle = '#212121';
+            ctx.fillRect(-car.width / 2 + 5, -car.height / 3, 10, 20);
+            ctx.fillRect(car.width / 2 - 15, -car.height / 3, 10, 20);
+            ctx.fillRect(-car.width / 2 + 5, car.height / 3 - 20, 10, 20);
+            ctx.fillRect(car.width / 2 - 15, car.height / 3 - 20, 10, 20);
+            
+            ctx.restore();
+        }
+        
+        // 绘制赛道
+        function drawTrack() {
+            // 绘制背景
+            ctx.fillStyle = '#03a9f4';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制赛道边界
+            ctx.fillStyle = track.borderColor;
+            ctx.fillRect((canvas.width - track.width) / 2 - track.borderWidth, 0, track.borderWidth, canvas.height);
+            ctx.fillRect((canvas.width + track.width) / 2, 0, track.borderWidth, canvas.height);
+            
+            // 绘制赛道内部
+            ctx.fillStyle = track.innerColor;
+            ctx.fillRect((canvas.width - track.width) / 2, 0, track.width, canvas.height);
+            
+            // 绘制赛道标线
+            for (let y = 0; y < canvas.height; y += 50) {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(canvas.width / 2 - 5, y, 10, 30);
+            }
+        }
+        
+        // 绘制障碍物
+        function drawObstacles() {
+            obstacles.forEach(obstacle => {
+                ctx.fillStyle = obstacle.color;
+                ctx.fillRect(obstacle.x - obstacle.width / 2, obstacle.y - obstacle.height / 2, obstacle.width, obstacle.height);
+            });
+        }
+        
+        // 绘制游戏界面
+        function draw() {
+            // 绘制赛道
+            drawTrack();
+            
+            // 绘制障碍物
+            drawObstacles();
+            
+            // 绘制赛车
+            drawCar();
+            
+            // 更新UI
+            document.getElementById('speed').textContent = Math.round(speed * 36);
+            document.getElementById('lap').textContent = lap;
+            
+            // 格式化时间
+            const minutes = Math.floor(gameTime / 60000);
+            const seconds = Math.floor((gameTime % 60000) / 1000);
+            const milliseconds = Math.floor((gameTime % 1000) / 10);
+            const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${milliseconds.toString().padStart(2, '0')}`;
+            document.getElementById('time').textContent = timeString;
+        }
+        
+        // 更新游戏状态
+        function update() {
+            if (!gameRunning) return;
+            
+            // 更新游戏时间
+            gameTime = Date.now() - startTime;
+            
+            // 更新赛车速度
+            speed = car.speed;
+            
+            // 移动赛车
+            car.x += Math.sin(car.angle * Math.PI / 180) * car.speed;
+            car.y -= Math.cos(car.angle * Math.PI / 180) * car.speed;
+            
+            // 边界检查
+            const trackLeft = (canvas.width - track.width) / 2 + track.borderWidth;
+            const trackRight = (canvas.width + track.width) / 2 - track.borderWidth;
+            
+            if (car.x - car.width / 2 < trackLeft) {
+                car.x = trackLeft + car.width / 2;
+                car.speed *= 0.5;
+            } else if (car.x + car.width / 2 > trackRight) {
+                car.x = trackRight - car.width / 2;
+                car.speed *= 0.5;
+            }
+            
+            // 更新障碍物
+            obstacles.forEach(obstacle => {
+                obstacle.y += obstacle.speed + car.speed * 0.5;
+                
+                // 重置障碍物位置
+                if (obstacle.y > canvas.height + 50) {
+                    obstacle.y = -50;
+                    obstacle.x = Math.random() * (trackRight - trackLeft - 40) + trackLeft + 20;
+                }
+                
+                // 碰撞检测
+                if (car.x - car.width / 2 < obstacle.x + obstacle.width / 2 &&
+                    car.x + car.width / 2 > obstacle.x - obstacle.width / 2 &&
+                    car.y - car.height / 2 < obstacle.y + obstacle.height / 2 &&
+                    car.y + car.height / 2 > obstacle.y - obstacle.height / 2) {
+                    car.speed *= 0.3;
+                }
+            });
+            
+            // 检查完成一圈
+            if (car.y < -car.height) {
+                lap++;
+                car.y = canvas.height + car.height;
+                
+                if (lap >= 3) {
+                    gameOver();
+                }
+            }
+        }
+        
+        // 控制赛车
+        function controlCar(direction) {
+            if (!gameRunning) return;
+            
+            if (direction === 'left') {
+                car.angle -= car.turnSpeed;
+            } else if (direction === 'right') {
+                car.angle += car.turnSpeed;
+            }
+        }
+        
+        // 游戏主循环
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // 开始游戏
+        function startGame() {
+            if (gameRunning) return;
+            
+            gameRunning = true;
+            lap = 0;
+            startTime = Date.now();
+            gameTime = 0;
+            
+            // 重置赛车位置
+            car.x = canvas.width / 2;
+            car.y = canvas.height - 100;
+            car.speed = 0;
+            car.angle = 0;
+            
+            // 生成障碍物
+            spawnObstacles();
+            
+            // 开始加速
+            car.speed = car.maxSpeed / 2;
+            
+            document.getElementById('gameOver').style.display = 'none';
+        }
+        
+        // 游戏结束
+        function gameOver() {
+            gameRunning = false;
+            
+            // 格式化最终时间
+            const minutes = Math.floor(gameTime / 60000);
+            const seconds = Math.floor((gameTime % 60000) / 1000);
+            const milliseconds = Math.floor((gameTime % 1000) / 10);
+            const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${milliseconds.toString().padStart(2, '0')}`;
+            
+            document.getElementById('finalTime').textContent = timeString;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+        
+        // 键盘事件监听
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'ArrowLeft') {
+                controlCar('left');
+            } else if (e.code === 'ArrowRight') {
+                controlCar('right');
+            }
+        });
+        
+        // 触摸事件监听
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const x = touch.clientX - rect.left;
+            
+            if (x < canvas.width / 2) {
+                controlCar('left');
+            } else {
+                controlCar('right');
+            }
+        });
+        
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const x = touch.clientX - rect.left;
+            
+            if (x < canvas.width / 2) {
+                controlCar('left');
+            } else {
+                controlCar('right');
+            }
+        });
+        
+        // 按钮事件
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('resetBtn').addEventListener('click', startGame);
+        document.getElementById('restart').addEventListener('click', startGame);
+        
+        // 初始化游戏
+        spawnObstacles();
+        gameLoop();
+    </script>
+</body>
+</html>

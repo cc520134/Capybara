@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大型多人在线角色扮演游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #2d1b35 0%, #1a1a2e 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            background: rgba(0, 0, 0, 0.85);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 0 30px rgba(156, 39, 176, 0.3);
+            position: relative;
+        }
+        
+        .game-header {
+            margin-bottom: 20px;
+        }
+        
+        .game-title {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: #ce93d8;
+            text-shadow: 0 0 10px rgba(206, 147, 216, 0.5);
+        }
+        
+        .game-description {
+            font-size: 1rem;
+            margin-bottom: 20px;
+            color: #b0bec5;
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .score {
+            color: #4fc3f7;
+        }
+        
+        .level {
+            color: #66bb6a;
+        }
+        
+        .game-canvas {
+            background: #1a237e;
+            border: 2px solid #ce93d8;
+            border-radius: 10px;
+            display: block;
+            margin: 0 auto 20px;
+            cursor: crosshair;
+        }
+        
+        .game-controls {
+            margin-bottom: 20px;
+        }
+        
+        .control-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .control-btn {
+            background: linear-gradient(135deg, #ce93d8 0%, #ab47bc 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(171, 71, 188, 0.3);
+        }
+        
+        .control-btn:hover {
+            background: linear-gradient(135deg, #ab47bc 0%, #8e24aa 100%);
+            box-shadow: 0 6px 20px rgba(171, 71, 188, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .game-rules {
+            background: rgba(206, 147, 216, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: left;
+            border: 1px solid rgba(206, 147, 216, 0.3);
+        }
+        
+        .rules-title {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: #ce93d8;
+        }
+        
+        .rules-list {
+            list-style: disc;
+            margin-left: 20px;
+            line-height: 1.6;
+            color: #cfd8dc;
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #ce93d8;
+            box-shadow: 0 0 30px rgba(206, 147, 216, 0.5);
+            display: none;
+            z-index: 100;
+        }
+        
+        .game-over h2 {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: #ff7043;
+        }
+        
+        .final-score {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+        
+        .restart-btn {
+            background: linear-gradient(135deg, #66bb6a 0%, #43a047 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+        
+        .restart-btn:hover {
+            background: linear-gradient(135deg, #43a047 0%, #388e3c 100%);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .restart-btn:active {
+            transform: scale(0.95);
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .game-container {
+                padding: 10px;
+            }
+            
+            .game-title {
+                font-size: 1.5rem;
+            }
+            
+            .game-info {
+                flex-direction: column;
+                gap: 10px;
+                font-size: 1rem;
+            }
+            
+            .game-canvas {
+                width: 100%;
+                height: auto;
+            }
+            
+            .control-buttons {
+                flex-wrap: wrap;
+            }
+            
+            .control-btn {
+                padding: 8px 16px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <h1 class="game-title">👥 大型多人在线角色扮演游戏</h1>
+            <p class="game-description">史诗级MMORPG游戏，包含广阔的开放世界和丰富的社交系统</p>
+            <div class="game-info">
+                <div class="score">等级: <span id="level">1</span></div>
+                <div class="score">经验值: <span id="experience">0</span></div>
+                <div class="score">金币: <span id="gold">0</span></div>
+            </div>
+        </div>
+        
+        <canvas class="game-canvas" id="gameCanvas" width="800" height="600"></canvas>
+        
+        <div class="game-controls">
+            <h3>游戏控制</h3>
+            <p>使用鼠标点击或触摸屏幕来与NPC交互，点击敌人进行战斗</p>
+            <div class="control-buttons">
+                <button class="control-btn" id="startBtn">开始游戏</button>
+                <button class="control-btn" id="pauseBtn">暂停</button>
+                <button class="control-btn" id="resetBtn">重置</button>
+            </div>
+        </div>
+        
+        <div class="game-rules">
+            <h3 class="rules-title">游戏规则</h3>
+            <ul class="rules-list">
+                <li>点击NPC进行对话和接受任务</li>
+                <li>点击敌人进行战斗，获得经验值和金币</li>
+                <li>升级后获得更强大的能力</li>
+                <li>收集金币可以购买更好的装备</li>
+                <li>与其他玩家组队挑战强大的怪物</li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="game-over" id="gameOver">
+        <h2>游戏结束</h2>
+        <div class="final-score">最终等级: <span id="finalLevel">1</span></div>
+        <div class="final-score">获得经验: <span id="finalExperience">0</span></div>
+        <button class="restart-btn" id="restart">重新开始</button>
+    </div>
+    
+    <script>
+        // 游戏变量
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let level = 1;
+        let experience = 0;
+        let gold = 0;
+        let gameRunning = false;
+        let gamePaused = false;
+        
+        // 玩家属性
+        const player = {
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            radius: 25,
+            color: '#4fc3f7',
+            health: 100,
+            attack: 10
+        };
+        
+        // 游戏对象数组
+        const npcs = [];
+        const enemies = [];
+        const particles = [];
+        
+        // 生成NPC
+        function spawnNPC() {
+            const npc = {
+                x: Math.random() * (canvas.width - 100) + 50,
+                y: Math.random() * (canvas.height - 100) + 50,
+                radius: 20,
+                color: '#66bb6a',
+                type: 'npc'
+            };
+            npcs.push(npc);
+        }
+        
+        // 生成敌人
+        function spawnEnemy() {
+            const enemy = {
+                x: Math.random() * (canvas.width - 100) + 50,
+                y: Math.random() * (canvas.height - 100) + 50,
+                radius: 18,
+                color: '#ff5252',
+                health: 50 + level * 10,
+                attack: 5 + level * 2,
+                type: 'enemy'
+            };
+            enemies.push(enemy);
+        }
+        
+        // 生成粒子效果
+        function createParticle(x, y, color) {
+            for (let i = 0; i < 8; i++) {
+                const particle = {
+                    x: x,
+                    y: y,
+                    radius: Math.random() * 3 + 1,
+                    color: color,
+                    dx: (Math.random() - 0.5) * 6,
+                    dy: (Math.random() - 0.5) * 6,
+                    life: 100
+                };
+                particles.push(particle);
+            }
+        }
+        
+        // 绘制玩家
+        function drawPlayer() {
+            ctx.fillStyle = player.color;
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制玩家生命值
+            ctx.fillStyle = '#212121';
+            ctx.fillRect(player.x - 30, player.y - player.radius - 15, 60, 8);
+            ctx.fillStyle = '#4caf50';
+            ctx.fillRect(player.x - 30, player.y - player.radius - 15, (60 * player.health) / 100, 8);
+        }
+        
+        // 绘制NPC
+        function drawNPCs() {
+            npcs.forEach(npc => {
+                ctx.fillStyle = npc.color;
+                ctx.beginPath();
+                ctx.arc(npc.x, npc.y, npc.radius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 绘制NPC标识
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('NPC', npc.x, npc.y + 3);
+            });
+        }
+        
+        // 绘制敌人
+        function drawEnemies() {
+            enemies.forEach(enemy => {
+                ctx.fillStyle = enemy.color;
+                ctx.beginPath();
+                ctx.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 绘制敌人生命值
+                ctx.fillStyle = '#212121';
+                ctx.fillRect(enemy.x - 25, enemy.y - enemy.radius - 15, 50, 6);
+                ctx.fillStyle = '#f44336';
+                ctx.fillRect(enemy.x - 25, enemy.y - enemy.radius - 15, (50 * enemy.health) / (50 + level * 10), 6);
+            });
+        }
+        
+        // 绘制粒子
+        function drawParticles() {
+            particles.forEach((particle, index) => {
+                ctx.fillStyle = particle.color;
+                ctx.globalAlpha = particle.life / 100;
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            });
+        }
+        
+        // 绘制游戏界面
+        function draw() {
+            // 清空画布
+            ctx.fillStyle = '#1a237e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制背景装饰
+            ctx.fillStyle = 'rgba(156, 39, 176, 0.1)';
+            for (let i = 0; i < 50; i++) {
+                ctx.fillRect(
+                    Math.random() * canvas.width,
+                    Math.random() * canvas.height,
+                    2,
+                    2
+                );
+            }
+            
+            // 绘制游戏对象
+            drawPlayer();
+            drawNPCs();
+            drawEnemies();
+            drawParticles();
+            
+            // 更新UI
+            document.getElementById('level').textContent = level;
+            document.getElementById('experience').textContent = experience;
+            document.getElementById('gold').textContent = gold;
+        }
+        
+        // 更新游戏状态
+        function update() {
+            if (!gameRunning || gamePaused) return;
+            
+            // 更新粒子
+            particles.forEach((particle, index) => {
+                particle.x += particle.dx;
+                particle.y += particle.dy;
+                particle.life -= 2;
+                
+                if (particle.life <= 0) {
+                    particles.splice(index, 1);
+                }
+            });
+        }
+        
+        // 游戏主循环
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // 处理点击事件
+        function handleClick(x, y) {
+            if (!gameRunning || gamePaused) return;
+            
+            // 检查点击NPC
+            npcs.forEach((npc, index) => {
+                const dx = x - npc.x;
+                const dy = y - npc.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < npc.radius) {
+                    // 与NPC交互
+                    createParticle(npc.x, npc.y, npc.color);
+                    gainExperience(20);
+                }
+            });
+            
+            // 检查点击敌人
+            enemies.forEach((enemy, index) => {
+                const dx = x - enemy.x;
+                const dy = y - enemy.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < enemy.radius) {
+                    // 攻击敌人
+                    enemy.health -= player.attack;
+                    createParticle(enemy.x, enemy.y, '#ff5252');
+                    
+                    if (enemy.health <= 0) {
+                        // 敌人死亡
+                        enemies.splice(index, 1);
+                        gainExperience(50);
+                        gainGold(10 + Math.floor(Math.random() * 20));
+                        spawnEnemy(); // 生成新敌人
+                    }
+                }
+            });
+        }
+        
+        // 获得经验值
+        function gainExperience(amount) {
+            experience += amount;
+            
+            // 检查升级
+            if (experience >= level * 100) {
+                experience -= level * 100;
+                level++;
+                player.health = 100;
+                player.attack += 5;
+                createParticle(player.x, player.y, '#ffeb3b');
+            }
+        }
+        
+        // 获得金币
+        function gainGold(amount) {
+            gold += amount;
+        }
+        
+        // 开始游戏
+        function startGame() {
+            if (gameRunning) {
+                gamePaused = !gamePaused;
+                document.getElementById('startBtn').textContent = gamePaused ? '继续' : '暂停';
+                return;
+            }
+            
+            level = 1;
+            experience = 0;
+            gold = 0;
+            gameRunning = true;
+            gamePaused = false;
+            
+            // 重置玩家
+            player.health = 100;
+            player.attack = 10;
+            
+            // 清空游戏对象
+            npcs.length = 0;
+            enemies.length = 0;
+            particles.length = 0;
+            
+            // 生成初始NPC和敌人
+            for (let i = 0; i < 3; i++) {
+                spawnNPC();
+                spawnEnemy();
+            }
+            
+            // 更新按钮状态
+            document.getElementById('startBtn').textContent = '暂停';
+        }
+        
+        // 游戏结束
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalLevel').textContent = level;
+            document.getElementById('finalExperience').textContent = experience;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+        
+        // 重新开始游戏
+        function restartGame() {
+            gameRunning = false;
+            gamePaused = false;
+            level = 1;
+            experience = 0;
+            gold = 0;
+            
+            // 清空游戏对象
+            npcs.length = 0;
+            enemies.length = 0;
+            particles.length = 0;
+            
+            // 隐藏游戏结束界面
+            document.getElementById('gameOver').style.display = 'none';
+            
+            // 更新按钮状态
+            document.getElementById('startBtn').textContent = '开始游戏';
+        }
+        
+        // 事件监听
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            handleClick(x, y);
+        });
+        
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+            handleClick(x, y);
+        });
+        
+        // 按钮事件
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('pauseBtn').addEventListener('click', () => {
+            gamePaused = !gamePaused;
+            document.getElementById('startBtn').textContent = gamePaused ? '继续' : '暂停';
+        });
+        document.getElementById('resetBtn').addEventListener('click', restartGame);
+        document.getElementById('restart').addEventListener('click', restartGame);
+        
+        // 初始化游戏
+        gameLoop();
+    </script>
+</body>
+</html>

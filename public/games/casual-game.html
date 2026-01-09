@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2D休闲益智游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #2c3e50;
+        }
+        
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .game-header {
+            margin-bottom: 20px;
+        }
+        
+        .game-title {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: #e74c3c;
+        }
+        
+        .game-description {
+            font-size: 1rem;
+            margin-bottom: 20px;
+            color: #7f8c8d;
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .score {
+            color: #3498db;
+        }
+        
+        .level {
+            color: #2ecc71;
+        }
+        
+        .game-canvas {
+            background: #ecf0f1;
+            border: 2px solid #bdc3c7;
+            border-radius: 10px;
+            display: block;
+            margin: 0 auto 20px;
+            cursor: pointer;
+        }
+        
+        .game-controls {
+            margin-bottom: 20px;
+        }
+        
+        .control-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .control-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.3s ease;
+        }
+        
+        .control-btn:hover {
+            background: #2980b9;
+        }
+        
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .game-rules {
+            background: rgba(52, 152, 219, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        
+        .rules-title {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: #3498db;
+        }
+        
+        .rules-list {
+            list-style: disc;
+            margin-left: 20px;
+            line-height: 1.6;
+            color: #555;
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.3);
+            display: none;
+        }
+        
+        .game-over h2 {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: #e74c3c;
+        }
+        
+        .final-score {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #3498db;
+        }
+        
+        .restart-btn {
+            background: #2ecc71;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: background 0.3s ease;
+        }
+        
+        .restart-btn:hover {
+            background: #27ae60;
+        }
+        
+        .restart-btn:active {
+            transform: scale(0.95);
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .game-container {
+                padding: 10px;
+            }
+            
+            .game-title {
+                font-size: 1.5rem;
+            }
+            
+            .game-info {
+                flex-direction: column;
+                gap: 10px;
+                font-size: 1rem;
+            }
+            
+            .game-canvas {
+                width: 100%;
+                height: auto;
+            }
+            
+            .control-buttons {
+                flex-wrap: wrap;
+            }
+            
+            .control-btn {
+                padding: 8px 16px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <h1 class="game-title">🎯 2D休闲益智游戏</h1>
+            <p class="game-description">轻松有趣的2D休闲益智游戏，适合所有年龄段玩家</p>
+            <div class="game-info">
+                <div class="score">得分: <span id="score">0</span></div>
+                <div class="level">关卡: <span id="level">1</span></div>
+            </div>
+        </div>
+        
+        <canvas class="game-canvas" id="gameCanvas" width="800" height="600"></canvas>
+        
+        <div class="game-controls">
+            <h3>游戏控制</h3>
+            <p>点击或触摸屏幕发射球，消除相同颜色的方块</p>
+            <div class="control-buttons">
+                <button class="control-btn" id="startBtn">开始游戏</button>
+                <button class="control-btn" id="pauseBtn">暂停</button>
+                <button class="control-btn" id="resetBtn">重置</button>
+            </div>
+        </div>
+        
+        <div class="game-rules">
+            <h3 class="rules-title">游戏规则</h3>
+            <ul class="rules-list">
+                <li>点击屏幕发射球，球会根据点击方向飞行</li>
+                <li>消除相同颜色的方块，至少3个相同颜色的方块相连才能消除</li>
+                <li>每消除一组方块获得10分</li>
+                <li>随着关卡提升，难度会逐渐增加</li>
+                <li>当方块到达底部时游戏结束</li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="game-over" id="gameOver">
+        <h2>游戏结束</h2>
+        <div class="final-score">最终得分: <span id="finalScore">0</span></div>
+        <div class="final-level">到达关卡: <span id="finalLevel">1</span></div>
+        <button class="restart-btn" id="restart">重新开始</button>
+    </div>
+    
+    <script>
+        // 游戏变量
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let score = 0;
+        let level = 1;
+        let gameRunning = false;
+        let gamePaused = false;
+        
+        // 游戏配置
+        const config = {
+            blockSize: 40,
+            cols: 10,
+            rows: 15,
+            colors: ['#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#9b59b6', '#1abc9c'],
+            ballSpeed: 3
+        };
+        
+        // 游戏对象
+        const ball = {
+            x: canvas.width / 2,
+            y: canvas.height - 50,
+            radius: 10,
+            color: '#e74c3c',
+            dx: 0,
+            dy: 0,
+            moving: false
+        };
+        
+        const blocks = [];
+        
+        // 初始化方块
+        function initBlocks() {
+            blocks.length = 0;
+            for (let row = 0; row < config.rows; row++) {
+                blocks[row] = [];
+                for (let col = 0; col < config.cols; col++) {
+                    // 在上方生成方块，下方留空
+                    if (row < config.rows - 5) {
+                        blocks[row][col] = {
+                            x: col * config.blockSize + (config.blockSize / 2),
+                            y: row * config.blockSize + (config.blockSize / 2),
+                            color: config.colors[Math.floor(Math.random() * config.colors.length)],
+                            width: config.blockSize,
+                            height: config.blockSize,
+                            visible: true
+                        };
+                    } else {
+                        blocks[row][col] = {
+                            x: col * config.blockSize + (config.blockSize / 2),
+                            y: row * config.blockSize + (config.blockSize / 2),
+                            color: null,
+                            width: config.blockSize,
+                            height: config.blockSize,
+                            visible: false
+                        };
+                    }
+                }
+            }
+        }
+        
+        // 绘制方块
+        function drawBlocks() {
+            for (let row = 0; row < config.rows; row++) {
+                for (let col = 0; col < config.cols; col++) {
+                    const block = blocks[row][col];
+                    if (block.visible && block.color) {
+                        ctx.fillStyle = block.color;
+                        ctx.fillRect(
+                            block.x - block.width / 2,
+                            block.y - block.height / 2,
+                            block.width - 2,
+                            block.height - 2
+                        );
+                        
+                        // 绘制方块边框
+                        ctx.strokeStyle = '#bdc3c7';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(
+                            block.x - block.width / 2,
+                            block.y - block.height / 2,
+                            block.width - 2,
+                            block.height - 2
+                        );
+                    }
+                }
+            }
+        }
+        
+        // 绘制球
+        function drawBall() {
+            ctx.fillStyle = ball.color;
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制球的高光
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.beginPath();
+            ctx.arc(ball.x - ball.radius / 3, ball.y - ball.radius / 3, ball.radius / 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        // 绘制游戏界面
+        function draw() {
+            // 清空画布
+            ctx.fillStyle = '#ecf0f1';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制方块和球
+            drawBlocks();
+            drawBall();
+            
+            // 更新分数和关卡
+            document.getElementById('score').textContent = score;
+            document.getElementById('level').textContent = level;
+        }
+        
+        // 发射球
+        function shootBall(targetX, targetY) {
+            if (ball.moving || gamePaused) return;
+            
+            const dx = targetX - ball.x;
+            const dy = targetY - ball.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            
+            ball.dx = (dx / distance) * config.ballSpeed;
+            ball.dy = (dy / distance) * config.ballSpeed;
+            ball.moving = true;
+        }
+        
+        // 检测碰撞
+        function checkCollision() {
+            if (!ball.moving) return;
+            
+            // 边界碰撞检测
+            if (ball.x - ball.radius <= 0 || ball.x + ball.radius >= canvas.width) {
+                ball.dx = -ball.dx;
+            }
+            if (ball.y - ball.radius <= 0) {
+                ball.dy = -ball.dy;
+            }
+            
+            // 底部碰撞检测（球消失）
+            if (ball.y + ball.radius >= canvas.height) {
+                ball.moving = false;
+                ball.x = canvas.width / 2;
+                ball.y = canvas.height - 50;
+                ball.dx = 0;
+                ball.dy = 0;
+                
+                // 检查游戏结束条件（方块到达底部）
+                checkGameOver();
+            }
+            
+            // 方块碰撞检测
+            for (let row = 0; row < config.rows; row++) {
+                for (let col = 0; col < config.cols; col++) {
+                    const block = blocks[row][col];
+                    if (block.visible && block.color) {
+                        if (ball.x >= block.x - block.width / 2 && 
+                            ball.x <= block.x + block.width / 2 && 
+                            ball.y >= block.y - block.height / 2 && 
+                            ball.y <= block.y + block.height / 2) {
+                            
+                            // 反弹
+                            if (Math.abs(ball.x - block.x) > Math.abs(ball.y - block.y)) {
+                                ball.dx = -ball.dx;
+                            } else {
+                                ball.dy = -ball.dy;
+                            }
+                            
+                            // 消除方块
+                            removeBlocks(row, col, block.color);
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+        
+        // 消除相连的相同颜色方块
+        function removeBlocks(startRow, startCol, color) {
+            const visited = Array(config.rows).fill().map(() => Array(config.cols).fill(false));
+            const toRemove = [];
+            
+            // DFS查找相连的相同颜色方块
+            function dfs(row, col) {
+                if (row < 0 || row >= config.rows || col < 0 || col >= config.cols) return;
+                if (visited[row][col] || !blocks[row][col].visible || blocks[row][col].color !== color) return;
+                
+                visited[row][col] = true;
+                toRemove.push({ row, col });
+                
+                // 检查上下左右
+                dfs(row - 1, col);
+                dfs(row + 1, col);
+                dfs(row, col - 1);
+                dfs(row, col + 1);
+            }
+            
+            dfs(startRow, startCol);
+            
+            // 如果相连方块数量大于等于3，则消除
+            if (toRemove.length >= 3) {
+                toRemove.forEach(pos => {
+                    blocks[pos.row][pos.col].visible = false;
+                });
+                
+                // 更新分数
+                score += toRemove.length * 10;
+                
+                // 检查是否需要进入下一关
+                checkLevelComplete();
+            }
+        }
+        
+        // 检查关卡是否完成
+        function checkLevelComplete() {
+            let allRemoved = true;
+            for (let row = 0; row < config.rows - 5; row++) {
+                for (let col = 0; col < config.cols; col++) {
+                    if (blocks[row][col].visible) {
+                        allRemoved = false;
+                        break;
+                    }
+                }
+                if (!allRemoved) break;
+            }
+            
+            if (allRemoved) {
+                // 进入下一关
+                level++;
+                // 增加游戏难度（例如：增加方块数量或速度）
+                config.ballSpeed += 0.5;
+                // 重新初始化方块
+                initBlocks();
+            }
+        }
+        
+        // 检查游戏结束
+        function checkGameOver() {
+            // 检查是否有方块到达底部
+            for (let col = 0; col < config.cols; col++) {
+                if (blocks[config.rows - 5][col].visible) {
+                    gameOver();
+                    return;
+                }
+            }
+        }
+        
+        // 游戏结束
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalLevel').textContent = level;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+        
+        // 更新游戏状态
+        function update() {
+            if (!gameRunning || gamePaused) return;
+            
+            // 移动球
+            if (ball.moving) {
+                ball.x += ball.dx;
+                ball.y += ball.dy;
+                checkCollision();
+            }
+        }
+        
+        // 游戏主循环
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // 重新开始游戏
+        function restartGame() {
+            score = 0;
+            level = 1;
+            gameRunning = true;
+            gamePaused = false;
+            
+            // 重置球的位置和状态
+            ball.x = canvas.width / 2;
+            ball.y = canvas.height - 50;
+            ball.moving = false;
+            ball.dx = 0;
+            ball.dy = 0;
+            
+            // 重置游戏配置
+            config.ballSpeed = 3;
+            
+            // 重新初始化方块
+            initBlocks();
+            
+            // 隐藏游戏结束界面
+            document.getElementById('gameOver').style.display = 'none';
+            
+            // 更新按钮状态
+            document.getElementById('startBtn').textContent = '暂停';
+        }
+        
+        // 开始/暂停游戏
+        function toggleGame() {
+            if (!gameRunning) {
+                gameRunning = true;
+                document.getElementById('startBtn').textContent = '暂停';
+            } else {
+                gamePaused = !gamePaused;
+                document.getElementById('startBtn').textContent = gamePaused ? '继续' : '暂停';
+            }
+        }
+        
+        // 事件监听
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            shootBall(x, y);
+        });
+        
+        // 触摸事件支持
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+            shootBall(x, y);
+        });
+        
+        // 按钮事件
+        document.getElementById('startBtn').addEventListener('click', toggleGame);
+        document.getElementById('pauseBtn').addEventListener('click', () => {
+            gamePaused = !gamePaused;
+            document.getElementById('startBtn').textContent = gamePaused ? '继续' : '暂停';
+        });
+        document.getElementById('resetBtn').addEventListener('click', restartGame);
+        document.getElementById('restart').addEventListener('click', restartGame);
+        
+        // 初始化游戏
+        initBlocks();
+        gameLoop();
+    </script>
+</body>
+</html>
